@@ -35,28 +35,18 @@ jobs:
           flutter create --project-name filemaster --org com.filemaster --platforms=android .
           rm -f test/widget_test.dart
           sed -i 's/android:label="[^"]*"/android:label="FileMaster"/' android/app/src/main/AndroidManifest.xml
-
-      - name: Fix compileSdk to 36 for app and all plugins
-        run: |
           sed -i -E 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle.kts
           sed -i -E 's/targetSdk = .*/targetSdk = 36/' android/app/build.gradle.kts
-          cat >> android/build.gradle.kts <<'EOF'
-
-          subprojects {
-              afterEvaluate {
-                  extensions.findByType<com.android.build.api.dsl.LibraryExtension>()?.apply {
-                      compileSdk = 36
-                  }
-                  extensions.findByType<com.android.build.api.dsl.ApplicationExtension>()?.apply {
-                      compileSdk = 36
-                  }
-              }
-          }
-          EOF
-          cat android/app/build.gradle.kts
-          cat android/build.gradle.kts
 
       - run: flutter pub get
+
+      - name: Fix compileSdk 34 to 36 in all plugins
+        run: |
+          find "$HOME/.pub-cache" -path "*/android/build.gradle" -o -path "*/android/build.gradle.kts" | while read f; do
+            sed -i -E 's/compileSdkVersion[ =]+34/compileSdkVersion 36/g; s/compileSdk[ =]+34/compileSdk = 36/g; s/compileSdkVersion[ =]+35/compileSdkVersion 36/g; s/compileSdk[ =]+35/compileSdk = 36/g' "$f"
+            echo "Fixed: $f"
+            grep -n compileSdk "$f" || true
+          done
 
       - name: Analyze code
         run: flutter analyze
