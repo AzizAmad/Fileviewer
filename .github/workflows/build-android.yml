@@ -36,20 +36,27 @@ jobs:
           rm -f test/widget_test.dart
           sed -i 's/android:label="[^"]*"/android:label="FileMaster"/' android/app/src/main/AndroidManifest.xml
 
-      - name: Fix compileSdk to 36
+      - name: Fix compileSdk to 36 for app and all plugins
         run: |
-          if [ -f android/app/build.gradle.kts ]; then
-            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
-            sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 36/' android/app/build.gradle.kts
-            cat android/app/build.gradle.kts
-          fi
-          if [ -f android/app/build.gradle ]; then
-            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' android/app/build.gradle
-            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle
-            sed -i 's/targetSdkVersion flutter.targetSdkVersion/targetSdkVersion 36/' android/app/build.gradle
-            sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 36/' android/app/build.gradle
-            cat android/app/build.gradle
-          fi
+          sed -i -E 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle.kts
+          sed -i -E 's/targetSdk = .*/targetSdk = 36/' android/app/build.gradle.kts
+          cat >> android/build.gradle.kts <<'EOF'
+
+          subprojects {
+              plugins.withId("com.android.library") {
+                  extensions.configure<com.android.build.gradle.LibraryExtension>("android") {
+                      compileSdk = 36
+                  }
+              }
+              plugins.withId("com.android.application") {
+                  extensions.configure<com.android.build.gradle.AppExtension>("android") {
+                      compileSdk = 36
+                  }
+              }
+          }
+          EOF
+          cat android/app/build.gradle.kts
+          cat android/build.gradle.kts
 
       - run: flutter pub get
 
@@ -70,10 +77,9 @@ jobs:
               break
             fi
             if [ $i -eq 3 ]; then
-              echo "3 dafa koshish ke baad bhi nahi bana"
               exit 1
             fi
-            echo "429 wala error hai, 60 second ruk kar dobara koshish karte hain..."
+            echo "60 second ruk kar dobara koshish karte hain..."
             sleep 60
           done
 
